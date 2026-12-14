@@ -55,6 +55,16 @@ section{position:relative;padding:0 18px}
 .fin{padding:20px 18px calc(70px + env(safe-area-inset-bottom));text-align:center}
 .fin p{max-width:36rem;margin:0 auto .6em;text-shadow:0 2px 18px rgba(0,0,0,.6)}
 .fin small{font:400 .72rem 'Marcellus',serif;letter-spacing:.34em;color:var(--silver)}
+@media (max-width:350px){
+  .cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .cd div{min-width:0}
+  .cd span{letter-spacing:.14em}
+  .cities div{min-width:0;padding-inline:.55em;overflow-wrap:anywhere}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .hero{height:auto;min-height:100vh;min-height:100svh;padding-top:24px;padding-bottom:58px}
+  .cue{bottom:12px;height:22px}
+}
 /* motion */
 .rv{opacity:0;transform:translate3d(0,26px,0);filter:blur(6px);transition:opacity 1.3s var(--ease),transform 1.3s var(--ease),filter 1.3s var(--ease);transition-delay:var(--d,0s);will-change:opacity,transform}
 .rv.in{opacity:1;transform:none;filter:none}
@@ -112,7 +122,7 @@ section{position:relative;padding:0 18px}
 </div>
 </main>
 
-<audio id="amb" autoplay loop preload="auto" src="you-are-the-reason.mp3"></audio>
+<audio id="amb" loop preload="auto" src="you-are-the-reason.mp3"></audio>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -145,7 +155,29 @@ function cdn(){try{let s=Math.max(0,Math.floor((T-Date.now())/1000));const d=Mat
 /* The audio file starts at the 2:47 cue. */
 const amb=$('#amb');
 amb.volume=.05;
+const musicScroll=new AbortController();
+const scrollOptions={passive:true,signal:musicScroll.signal};
+let swipeStart;
+function playOnScroll(){
+  if(amb.paused)amb.play().catch(()=>{});
+}
+window.addEventListener('scroll',playOnScroll,{...scrollOptions,once:true});
+document.addEventListener('touchstart',event=>{
+  swipeStart=event.touches.length===1?event.touches[0]:undefined;
+},scrollOptions);
+document.addEventListener('touchend',event=>{
+  const start=swipeStart;
+  swipeStart=undefined;
+  if(!start||event.touches.length)return;
+  const end=Array.from(event.changedTouches).find(touch=>touch.identifier===start.identifier);
+  if(!end)return;
+  const vertical=Math.abs(end.clientY-start.clientY);
+  const horizontal=Math.abs(end.clientX-start.clientX);
+  if(vertical>=12&&vertical>horizontal)playOnScroll();
+},scrollOptions);
+document.addEventListener('touchcancel',()=>{swipeStart=undefined;},scrollOptions);
 amb.addEventListener('playing',()=>{
+  musicScroll.abort();
   const startTime=performance.now();
   function fade(now){
     const progress=Math.min(1,(now-startTime)/2500);
