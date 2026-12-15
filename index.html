@@ -170,10 +170,30 @@ function tryWeddingMusic(){
     if(error.name==='NotAllowedError' && weddingMusic.paused)playMusicButton.hidden=false;
   });
 }
+function scrollInvitation(){
+  const start=window.scrollY;
+  const distance=Math.min(window.innerHeight * .20, 190);
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    window.scrollBy({top:distance,behavior:'instant'});
+    return;
+  }
+  const started=performance.now();
+  let lastPosition=start;
+  function step(now){
+    // Let visitors take over as soon as they scroll manually.
+    if(Math.abs(window.scrollY-lastPosition)>1)return;
+    const progress=Math.max(0,Math.min(1,(now-started)/950));
+    const eased=(1-Math.cos(Math.PI*progress))/2;
+    window.scrollTo({top:start+distance*eased,behavior:'instant'});
+    lastPosition=window.scrollY;
+    if(progress<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
 playMusicButton.addEventListener('click',()=>{
   if(weddingMusic.paused)tryWeddingMusic();
   playMusicButton.hidden=true;
-  window.scrollBy({top:Math.min(window.innerHeight * .15, 140),behavior:'smooth'});
+  scrollInvitation();
 });
 tryWeddingMusic();
 </script>
